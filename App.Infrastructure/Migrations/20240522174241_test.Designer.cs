@@ -13,7 +13,7 @@ namespace App.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
     [Migration("20240522174241_test")]
-    partial class test
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

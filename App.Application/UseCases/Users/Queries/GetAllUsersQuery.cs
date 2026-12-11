@@ -1,15 +1,9 @@
-﻿using App.Domain.Entities.Models;
+using App.Application.DTOs;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace App.Application.UseCases.UserCase.Queries
+namespace App.Application.UseCases.Users.Queries
 {
-    public class GetAllTgUsersQuery : IRequest<List<UserModel>>
+    public class GetAllUsersQuery : IRequest<List<UserDto>>
     {
-
     }
 }

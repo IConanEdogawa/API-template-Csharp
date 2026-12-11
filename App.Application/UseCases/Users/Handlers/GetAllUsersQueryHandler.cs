@@ -1,28 +1,38 @@
-﻿using App.Application.Abstractions;
-using App.Application.UseCases.UserCase.Queries;
-using App.Domain.Entities.Models;
+using App.Application.Abstractions;
+using App.Application.Common;
+using App.Application.DTOs;
+using App.Application.UseCases.Users.Queries;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Microsoft.Extensions.Caching.Memory;
 
-namespace App.Application.UseCases.UserCase.Handlers
+namespace App.Application.UseCases.Users.Handlers
 {
-    public class GetAllTgUsersQueryHandler : IRequestHandler<GetAllTgUsersQuery, List<UserModel>>
+    public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, List<UserDto>>
     {
-        private readonly IAppDbContext _appDbContext;
+        private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
 
-        public GetAllTgUsersQueryHandler(IAppDbContext appDbContext)
+        private readonly IAppDbContext _db;
+        private readonly IMemoryCache _cache;
+
+        public GetAllUsersQueryHandler(IAppDbContext db, IMemoryCache cache)
         {
-            _appDbContext = appDbContext;
+            _db = db;
+            _cache = cache;
         }
 
-        public async Task<List<UserModel>> Handle(GetAllTgUsersQuery request, CancellationToken cancellationToken)
+        public async Task<List<UserDto>> Handle(GetAllUsersQuery request, CancellationToken cancellationToken)
         {
-            var result = await _appDbContext.Users.ToListAsync(cancellationToken);
+            if (_cache.TryGetValue(CacheKeys.AllUsers, out List<UserDto>? cached) && cached is not null)
+                return cached;
+
+            var users = await _db.Users
+                .Where(u => !u.IsDeleted)
+                .OrderBy(u => u.CreatedDate)
+                .ToListAsync(cancellationToken);
+
+            var result = users.Select(UserDto.FromEntity).ToList();
+            _cache.Set(CacheKeys.AllUsers, result, CacheDuration);
             return result;
         }
     }

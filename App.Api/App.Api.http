@@ -1,6 +1,29 @@
-@WebApplication1_HostAddress = http://localhost:5027
+@AppApi_HostAddress = http://localhost:5027
 
-GET {{WebApplication1_HostAddress}}/weatherforecast/
+POST {{AppApi_HostAddress}}/api/users/register
+Content-Type: application/json
+
+{
+  "fullName": "Test User",
+  "userName": "testuser",
+  "age": 25,
+  "email": "test@example.com",
+  "password": "secret123"
+}
+
+###
+
+POST {{AppApi_HostAddress}}/api/users/login
+Content-Type: application/json
+
+{
+  "userName": "testuser",
+  "password": "secret123"
+}
+
+###
+
+GET {{AppApi_HostAddress}}/api/users
 Accept: application/json
 
 ###
