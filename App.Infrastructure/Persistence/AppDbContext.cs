@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace App.Infrastructure.Persistance
+namespace App.Infrastructure.Persistence
 {
     public class AppDbContext : DbContext, IAppDbContext
     {

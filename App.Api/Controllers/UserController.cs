@@ -8,7 +8,7 @@ using System;
 using System.Threading.Tasks;
 using Telegram.Bot.Types;
 
-namespace WebApplication1.Controllers
+namespace App.Api.Controllers
 {
     [Route("api/[controller]/[action]")]
     [ApiController]
