@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    name: build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore App.sln
+      - name: Build
+        run: dotnet build App.sln --no-restore --configuration Release
+      - name: Unit tests
+        run: dotnet test tests/App.UnitTests/App.UnitTests.csproj --no-build --configuration Release
+      - name: Integration tests
+        run: dotnet test tests/App.IntegrationTests/App.IntegrationTests.csproj --no-build --configuration Release
+
+  template:
+    name: pack and generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Pack template
+        run: dotnet pack templatepack.csproj --configuration Release --output ./artifacts
+      - name: Install template
+        run: dotnet new install ./artifacts/*.nupkg --force
+      - name: Generate with defaults
+        run: dotnet new engen-api -n SampleDefault -o ./generated/default --allow-scripts Yes
+      - name: Build default
+        run: dotnet build ./generated/default/SampleDefault.sln --configuration Release
+      - name: Generate without RabbitMQ and Redis
+        run: dotnet new engen-api -n SampleLite -o ./generated/lite --rabbitmq false --redis false --allow-scripts Yes
+      - name: Build lite
+        run: dotnet build ./generated/lite/SampleLite.sln --configuration Release

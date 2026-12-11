@@ -2,9 +2,12 @@ using App.Application.Abstractions;
 using App.Application.Common;
 using App.Application.UseCases.Users.Commands;
 using App.Domain.Entities.Models;
+#if (rabbitmq)
+using App.Domain.Events;
+#endif
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace App.Application.UseCases.Users.Handlers
 {
@@ -12,57 +15,82 @@ namespace App.Application.UseCases.Users.Handlers
     {
         private readonly IAppDbContext _db;
         private readonly IPasswordHasher _passwordHasher;
-        private readonly IMemoryCache _cache;
+        private readonly IDistributedCache _cache;
+#if (rabbitmq)
+        private readonly IUserRegisteredPublisher _publisher;
+#endif
 
-        public RegisterUserCommandHandler(IAppDbContext db, IPasswordHasher passwordHasher, IMemoryCache cache)
+        public RegisterUserCommandHandler(
+            IAppDbContext db,
+            IPasswordHasher passwordHasher,
+            IDistributedCache cache
+#if (rabbitmq)
+            , IUserRegisteredPublisher publisher
+#endif
+            )
         {
             _db = db;
             _passwordHasher = passwordHasher;
             _cache = cache;
+#if (rabbitmq)
+            _publisher = publisher;
+#endif
         }
 
         public async Task<ResponseModel> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
         {
-            var errors = Validate(request);
-            if (errors.Count > 0)
-                return Fail(400, string.Join(" ", errors));
-
             var userName = request.UserName.Trim();
             var email = request.Email.Trim().ToLowerInvariant();
 
             var exists = await _db.Users.AnyAsync(
-                u => u.UserName == userName || u.Email == email, cancellationToken);
+                user => user.UserName == userName || user.Email == email, cancellationToken);
             if (exists)
-                return Fail(409, "User with this username or email already exists.");
+                throw new ConflictException("User with this username or email already exists.");
 
+            var createdAt = DateTimeOffset.UtcNow;
             var user = new UserModel
             {
+                Id = Guid.NewGuid(),
                 FullName = request.FullName.Trim(),
                 UserName = userName,
                 Age = request.Age,
                 Email = email,
-                Password = _passwordHasher.Hash(request.Password)
+                Password = _passwordHasher.Hash(request.Password),
+                CreatedDate = createdAt,
+                UpdatedDate = createdAt
             };
 
             await _db.Users.AddAsync(user, cancellationToken);
-            await _db.SaveChangesAsync(cancellationToken);
-            _cache.Remove(CacheKeys.AllUsers);
+#if (rabbitmq)
+            await _publisher.PublishAsync(new UserRegistered
+            {
+                UserId = user.Id,
+                UserName = user.UserName,
+                Email = user.Email,
+                RegisteredAt = user.CreatedDate
+            }, cancellationToken);
+#endif
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+            {
+                throw new ConflictException("User with this username or email already exists.");
+            }
 
+            await _cache.RemoveAsync(CacheKeys.AllUsers, cancellationToken);
             return new ResponseModel { Message = "User registered.", StatusCode = 201, IsSuccess = true };
         }
 
-        private static List<string> Validate(RegisterUserCommand r)
+        private static bool IsUniqueViolation(DbUpdateException exception)
         {
-            var errors = new List<string>();
-            if (string.IsNullOrWhiteSpace(r.FullName)) errors.Add("FullName is required.");
-            if (string.IsNullOrWhiteSpace(r.UserName) || r.UserName.Trim().Length < 3) errors.Add("UserName must be at least 3 characters.");
-            if (string.IsNullOrWhiteSpace(r.Email) || !r.Email.Contains('@') || r.Email.Trim().Length < 5) errors.Add("Email is invalid.");
-            if (r.Age is < 1 or > 120) errors.Add("Age must be between 1 and 120.");
-            if (string.IsNullOrEmpty(r.Password) || r.Password.Length < 6) errors.Add("Password must be at least 6 characters.");
-            return errors;
-        }
+            var inner = exception.InnerException;
+            if (inner is null)
+                return false;
 
-        private static ResponseModel Fail(int status, string message) =>
-            new() { Message = message, StatusCode = status, IsSuccess = false };
+            var sqlState = inner.GetType().GetProperty("SqlState")?.GetValue(inner) as string;
+            return sqlState == "23505";
+        }
     }
 }

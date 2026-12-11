@@ -1,6 +1,7 @@
 using App.Application.Abstractions;
 using App.Application.DTOs;
 using App.Application.UseCases.Users.Commands;
+using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,26 +11,29 @@ namespace App.Application.UseCases.Users.Handlers
     {
         private readonly IAppDbContext _db;
         private readonly IPasswordHasher _passwordHasher;
+        private readonly IJwtTokenGenerator _tokens;
 
-        public LoginUserCommandHandler(IAppDbContext db, IPasswordHasher passwordHasher)
+        public LoginUserCommandHandler(IAppDbContext db, IPasswordHasher passwordHasher, IJwtTokenGenerator tokens)
         {
             _db = db;
             _passwordHasher = passwordHasher;
+            _tokens = tokens;
         }
 
         public async Task<LoginResult> Handle(LoginUserCommand request, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(request.UserName) || string.IsNullOrEmpty(request.Password))
-                return new LoginResult(false, "UserName and Password are required.", null);
+                return new LoginResult(false, "UserName and Password are required.", null, null);
 
             var userName = request.UserName.Trim();
             var user = await _db.Users.FirstOrDefaultAsync(
-                u => u.UserName == userName && !u.IsDeleted, cancellationToken);
+                candidate => candidate.UserName == userName && !candidate.IsDeleted, cancellationToken);
 
             if (user is null || !_passwordHasher.Verify(request.Password, user.Password))
-                return new LoginResult(false, "Invalid username or password.", null);
+                return new LoginResult(false, "Invalid username or password.", null, null);
 
-            return new LoginResult(true, "Login successful.", UserDto.FromEntity(user));
+            var dto = user.Adapt<UserDto>();
+            return new LoginResult(true, "Login successful.", _tokens.Create(dto), dto);
         }
     }
 }

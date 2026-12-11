@@ -1,0 +1,175 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "IConanEdogawa",
+  "classifications": [ "Web", "Web API", "Clean Architecture" ],
+  "name": "Engen API",
+  "identity": "IConanEdogawa.EngenApi",
+  "shortName": "engen-api",
+  "sourceName": "App",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "rabbitmq": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "RabbitMQ",
+      "description": "Include RabbitMQ via MassTransit 8, a sample consumer, and the EF Core transactional outbox."
+    },
+    "redis": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "Redis",
+      "description": "Include Redis as the distributed cache. When false, the in-memory distributed cache is used."
+    }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "exclude": [
+            "**/[Bb]in/**",
+            "**/[Oo]bj/**",
+            "**/.git/**",
+            "**/artifacts/**",
+            "**/generated/**",
+            "**/.env"
+          ]
+        },
+        {
+          "condition": "(rabbitmq == false)",
+          "exclude": [
+            "**/Messaging/**",
+            "**/Events/UserRegistered.cs",
+            "**/Abstractions/IUserRegisteredPublisher.cs",
+            "**/Health/RabbitMqHealthCheck.cs",
+            "**/Migrations/*MassTransitOutbox*"
+          ]
+        }
+      ]
+    }
+  ],
+  "SpecialCustomOperations": {
+    "**/*.cs": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "if": [ "#if" ],
+            "else": [ "#else" ],
+            "elseif": [ "#elif", "#elseif" ],
+            "endif": [ "#endif" ],
+            "trim": "true",
+            "wholeLine": "true"
+          }
+        }
+      ]
+    },
+    "**/*.csproj": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "if": [ "<!--#if" ],
+            "else": [ "<!--#else" ],
+            "elseif": [ "<!--#elseif" ],
+            "endif": [ "<!--#endif" ],
+            "trim": "true",
+            "wholeLine": "true"
+          }
+        }
+      ]
+    },
+    "**/*.props": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "if": [ "<!--#if" ],
+            "else": [ "<!--#else" ],
+            "elseif": [ "<!--#elseif" ],
+            "endif": [ "<!--#endif" ],
+            "trim": "true",
+            "wholeLine": "true"
+          }
+        }
+      ]
+    },
+    "**/*.json": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "if": [ "//#if" ],
+            "else": [ "//#else" ],
+            "elseif": [ "//#elseif" ],
+            "endif": [ "//#endif" ],
+            "trim": "true",
+            "wholeLine": "true"
+          }
+        }
+      ]
+    },
+    "**/*.yml": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "if": [ "#//#if" ],
+            "else": [ "#//#else" ],
+            "elseif": [ "#//#elseif" ],
+            "endif": [ "#//#endif" ],
+            "trim": "true",
+            "wholeLine": "true"
+          }
+        }
+      ]
+    },
+    "**/.env.example": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "if": [ "#//#if" ],
+            "else": [ "#//#else" ],
+            "elseif": [ "#//#elseif" ],
+            "endif": [ "#//#endif" ],
+            "trim": "true",
+            "wholeLine": "true"
+          }
+        }
+      ]
+    }
+  },
+  "primaryOutputs": [
+    { "path": "App.sln" }
+  ],
+  "postActions": [
+    {
+      "id": "restore-identifiers",
+      "condition": "(OS != \"Windows_NT\")",
+      "description": "Restore identifiers that contain the template source name",
+      "actionId": "3A7C4B45-1F5D-4A30-959A-51B88E82B5D2",
+      "continueOnError": false,
+      "args": {
+        "executable": "python3",
+        "args": "restore-identifiers.py"
+      }
+    },
+    {
+      "id": "restore-identifiers-windows",
+      "condition": "(OS == \"Windows_NT\")",
+      "description": "Restore identifiers that contain the template source name",
+      "actionId": "3A7C4B45-1F5D-4A30-959A-51B88E82B5D2",
+      "continueOnError": false,
+      "args": {
+        "executable": "powershell",
+        "args": "-NoProfile -ExecutionPolicy Bypass -File restore-identifiers.ps1"
+      }
+    }
+  ]
+}

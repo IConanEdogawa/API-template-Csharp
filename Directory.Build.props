@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!--#if (rabbitmq) -->
+    <DefineConstants>$(DefineConstants);rabbitmq</DefineConstants>
+    <!--#endif -->
+    <!--#if (redis) -->
+    <DefineConstants>$(DefineConstants);redis</DefineConstants>
+    <!--#endif -->
+  </PropertyGroup>
+</Project>

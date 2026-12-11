@@ -1,12 +1,19 @@
 using App.Application.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace App.Infrastructure.Security
 {
     public class BcryptPasswordHasher : IPasswordHasher
     {
-        private const int WorkFactor = 12;
+        private readonly int _workFactor;
 
-        public string Hash(string password) => BCrypt.Net.BCrypt.HashPassword(password, WorkFactor);
+        public BcryptPasswordHasher(IOptions<PasswordHashingOptions> options)
+        {
+            var workFactor = options.Value.WorkFactor;
+            _workFactor = workFactor is >= 4 and <= 16 ? workFactor : 12;
+        }
+
+        public string Hash(string password) => BCrypt.Net.BCrypt.HashPassword(password, _workFactor);
 
         public bool Verify(string password, string hash)
         {
@@ -16,7 +23,6 @@ namespace App.Infrastructure.Security
             }
             catch (BCrypt.Net.SaltParseException)
             {
-                // Legacy rows with a plain-text or unknown hash format cannot log in.
                 return false;
             }
         }

@@ -3,7 +3,7 @@ using MediatR;
 
 namespace App.Application.UseCases.Users.Commands
 {
-    public record LoginResult(bool IsSuccess, string Message, UserDto? User);
+    public record LoginResult(bool IsSuccess, string Message, string? AccessToken, UserDto? User);
 
     public class LoginUserCommand : IRequest<LoginResult>
     {

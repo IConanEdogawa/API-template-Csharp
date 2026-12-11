@@ -1,4 +1,5 @@
 @AppApi_HostAddress = http://localhost:5027
+@token = <paste-access-token>
 
 POST {{AppApi_HostAddress}}/api/users/register
 Content-Type: application/json
@@ -25,5 +26,6 @@ Content-Type: application/json
 
 GET {{AppApi_HostAddress}}/api/users
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ###

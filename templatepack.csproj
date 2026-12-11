@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageType>Template</PackageType>
+    <PackageId>IConanEdogawa.EngenApi.Templates</PackageId>
+    <Title>Engen API</Title>
+    <Authors>IConanEdogawa</Authors>
+    <Description>Production-style .NET 8 Web API template. Clean Architecture, MediatR 12, EF Core, optional RabbitMQ and Redis.</Description>
+    <PackageTags>dotnet-new;template;webapi;engen-api</PackageTags>
+    <PackageVersion>1.0.0</PackageVersion>
+    <TargetFramework>net8.0</TargetFramework>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoWarn>$(NoWarn);NU5128;NU5110;NU5111;CS2008</NoWarn>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="**\*" Exclude="
+      **\bin\**;
+      **\obj\**;
+      **\.git\**;
+      **\artifacts\**;
+      **\generated\**;
+      **\.env;
+      **\*.nupkg;
+      **\*.snupkg;
+      **\*.user;
+      templatepack.csproj" />
+    <Compile Remove="**\*" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

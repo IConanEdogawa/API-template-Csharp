@@ -1,0 +1,11 @@
+**/.git
+**/.vs
+**/.idea
+**/bin
+**/obj
+**/*.user
+**/artifacts
+**/generated
+.env
+**/*.nupkg
+**/*.snupkg
